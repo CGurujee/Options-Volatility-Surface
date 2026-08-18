@@ -1,0 +1,220 @@
+
+============================================================================================================
+GATE 1.1  DOWNLOAD MANIFEST
+============================================================================================================
+  F&O bhavcopy   :   60 files,   2 x 404 (non-trading), 73.0 MB
+  index closes   :  120 files,   8 x 404, 2.0 MB
+  option panel   : 2026-05-22 .. 2026-08-17  (60 trading days)
+  index history  : 2026-02-19 .. 2026-08-17  (120 trading days)
+  calendar derived from 404s; every file sha256-verified on load
+
+============================================================================================================
+GATE 1.2  UNIT RESOLUTION  (how to read TtlTrfVal / TtlTradgVol)
+============================================================================================================
+  Scored by the fraction of traded rows whose implied VWAP lands inside
+  that row's own [Low, High]. A wrong reading cannot pass this test.
+
+    notional_contracts         1.0000  <-- selected
+    notional_units             0.0000
+    premium_contracts          0.0000
+    premium_units              0.0000
+    premium_contracts_lakh     0.0000
+
+  => TtlTrfVal is NOTIONAL turnover including the strike, on CONTRACTS:
+     premium_vwap = TtlTrfVal / (TtlTradgVol * lot) - strike     (n=14,577)
+     OpnIntrst is in UNITS, so OI thresholds are applied as oi/lot (contracts).
+
+============================================================================================================
+GATE 1.3  RAW UNIVERSE
+============================================================================================================
+   symbol   rows  dates  expiries  strikes     oi_total    vol_total  pct_settled_untraded
+BANKNIFTY  62281     60         9      221 2.142633e+09  452405865.0                 46.74
+    NIFTY 103456     60        30      163 3.270194e+10 8203344211.0                 32.50
+
+  pct_settled_untraded is the finding this project is built on: NSE publishes a
+  settlement price for strikes that never traded and carry no open interest.
+  Those marks are exchange theoretical values, so fitting them recovers NSE's
+  model rather than the market.
+
+============================================================================================================
+GATE 1.4  LIQUIDITY FUNNEL
+============================================================================================================
+    stage                         rule      n  dropped  pct_strikes  pct_oi  pct_volume
+   listed           all listed strikes 165737      NaN       100.00  100.00      100.00
+   F2_dte                     dte >= 5 154541  11196.0        93.24   62.90       17.57
+ F3_price                settle >= 0.5 153400   1141.0        92.56   62.82       17.56
+F4_volume                   volume > 0  75483  77917.0        45.54   62.75       17.56
+    F5_oi                       oi > 0  75358    125.0        45.47   62.75       17.56
+F6_trades               n_trades >= 25  56635  18723.0        34.17   62.35       17.56
+F7_oi_min          oi >= 100 contracts  51066   5569.0        30.81   62.30       17.55
+ F8_stale |settle-vwap|/settle <= 0.15  41872   9194.0        25.26   44.44        8.76
+  F9_wing       |k| <= max(0.05, 4*sd)  39243   2629.0        23.68   42.03        8.56
+
+  Panel-wide the filter keeps 23.7% of listed strikes, carrying 42.0% of open interest and 8.6% of volume.
+  The volume figure is low by design and should not be read as lost information.
+  The stages that account for it:
+    - F2_dte     removes  82.4pp of panel volume  (NSE volume concentrates overwhelmingly in the expiring contract)
+    - F8_stale   removes   8.8pp of panel volume  (settlement mark far from where the contract actually traded)
+    - F9_wing    removes   0.2pp of panel volume  (strikes beyond four standard deviations of the slice's own move)
+  Within the 579 slices that survive with >= 12 strikes,
+  the retained strikes carry a median 92.0% of that
+  slice's open interest -- that is the figure that answers the survivorship objection.
+
+============================================================================================================
+GATE 1.5  THRESHOLD SENSITIVITY  (swept once, then frozen in config.py)
+============================================================================================================
+  median_strikes is taken over slices with 5 <= dte <= 90; the long-dated tail
+  (expiries out to 2031) is listed but never trades and would swamp the median.
+
+ min_n_trades  min_oi_contracts  pct_strikes  pct_oi  median_strikes  slices_ge_12
+           10               100        24.72   42.20            61.0           598
+           10               500        17.09   41.69            34.0           511
+           10              2000         9.99   39.79            17.0           404
+           25               100        23.68   42.03            58.0           579
+           25               500        16.82   41.57            34.0           509
+           25              2000         9.91   39.71            17.0           404
+           50               100        22.06   41.69            54.0           568
+           50               500        16.33   41.29            34.0           506
+           50              2000         9.78   39.52            17.0           404
+
+  FROZEN: min_n_trades=25, min_oi_contracts=100
+  Chosen from this sweep and then applied identically to every date. See config.py
+  for the justification of each threshold.
+
+============================================================================================================
+GATE 1.6  FORWARD + RATE PER SLICE
+============================================================================================================
+  (23s for 1440 slices)
+   symbol  slices  med_n_liquid  med_n_band  med_F_iqr_bps  med_parity_bps  med_atm_gap_volpts  p95_atm_gap_volpts
+BANKNIFTY     135          63.0        13.0          3.064           1.552               0.083               0.407
+    NIFTY     342          67.0        12.0          2.942           1.328               0.075               0.348
+
+  Parity forward vs listed index future (independent; not used in estimation):
+   symbol   n  median  mean   p95  max_abs
+BANKNIFTY 135    0.64  1.30  9.90    17.58
+    NIFTY 166    3.41  3.71 10.23    15.24
+
+  Sample (most recent date):
+   symbol expiry  dte  n_liquid  n_paired  n_band        F  F_iqr_bps   F_fut  F_vs_fut_bps  atm_iv_ce  atm_iv_pe  atm_iv_gap_volpts  median_parity_resid_bps  r_hat  r_ci_lo  r_ci_hi r_identified status
+BANKNIFTY  09-29   43        58        18    15.0 58172.24       6.89 58178.4         -1.06      11.10      11.03               0.06                     3.22   18.0      7.0     28.0        False   PASS
+BANKNIFTY  10-27   71        13         4     4.0 58500.30       9.03 58547.4         -8.05      11.64      11.14               0.49                     5.43   14.0    -46.0     82.0        False   WARN
+    NIFTY  08-25    8       110        26    13.0 24395.15       2.60 24392.7          1.01       9.69       9.83               0.14                     0.66   53.0      5.0    103.0        False   PASS
+    NIFTY  09-01   15        72        14    14.0 24427.12       1.94     NaN           NaN       9.93       9.94               0.01                     1.22   35.0      3.0     68.0        False   PASS
+    NIFTY  09-08   22        37         9     9.0 24449.28       2.41     NaN           NaN      10.10      10.25               0.15                     1.45  -57.0   -221.0    125.0        False   PASS
+    NIFTY  09-29   43       113        30    23.0 24539.22       3.32 24533.5          2.33       9.97      10.08               0.11                     1.62   10.0      5.0     14.0        False   PASS
+    NIFTY  10-27   71        47        12    11.0 24673.48       3.83 24670.8          1.09      10.12      10.11               0.00                     1.92    9.0      0.0     18.0        False   PASS
+    NIFTY  12-29  134        30        10     6.0 24974.35      19.72     NaN           NaN      10.80      10.86               0.06                     7.06   10.0      9.0     11.0         True   WARN
+
+============================================================================================================
+GATE 1.7  THE IMPLIED RATE: NOT IDENTIFIED PER EXPIRY
+============================================================================================================
+dte_bucket   n  median_r_pct  median_ci_half_pct  pct_identified
+     5-10d  48         16.40               24.07            0.00
+    10-21d 121         11.58               17.29            0.00
+    21-45d 115         13.10                9.52            1.74
+    45-90d 150         10.79                5.45            8.00
+      90d+  43         10.18                1.27           65.12
+
+  se(r) ~ se(D)/T, so the confidence interval collapses as maturity grows -- exactly
+  the pattern above. Per expiry the rate is not recoverable from EOD settlement marks;
+  we report that rather than publishing a point estimate it cannot support.
+
+============================================================================================================
+GATE 1.7b  WHAT IS IDENTIFIED: NET CARRY, NOT THE RATE
+============================================================================================================
+   symbol dte_bucket  n  carry_median  carry_p25  carry_p75  carry_fut_median
+BANKNIFTY      5-10d  5          6.43       6.31      12.74              7.64
+BANKNIFTY     10-21d 25          5.46       2.94       6.83              5.69
+BANKNIFTY     21-45d 43          6.80       5.97       7.82              6.88
+BANKNIFTY     45-90d 60          6.91       6.40       7.43              6.67
+    NIFTY      5-10d 34          5.74      -1.85       9.34              3.95
+    NIFTY     10-21d 96          5.30       2.39       7.04              3.03
+    NIFTY     21-45d 72          4.87       3.62       5.84              4.46
+    NIFTY     45-90d 90          5.52       4.87       6.09              5.23
+    NIFTY       90d+ 43          6.17       5.78       6.57               NaN
+
+  Parity carry vs futures-implied carry, same expiry (n=301 slices):
+    median |diff| 0.286 pp   p95 0.833 pp   max 1.680 pp
+
+  An index forward satisfies F = S*exp((r-q)T), so the options pin down the NET
+  carry and cannot separate funding from dividend yield. We report carry, and
+  cross-check it against the listed future -- a quantity that never entered the
+  estimation. Claiming an options-implied risk-free rate would assert an
+  identification this data does not support.
+
+  Rate invariance (93s) -- refitting the whole panel at each r:
+    r  n_slices  median_abs_dF_bps  p95_abs_dF_bps  max_abs_dF_bps  median_abs_dIV_volpts  p95_abs_dIV_volpts  max_abs_dIV_volpts
+0.040      1440             0.1100          1.7538         11.7826                 0.0342              0.1659              1.0636
+0.055      1440             0.0427          0.6793          4.7752                 0.0138              0.0705              0.7424
+0.065      1440             0.0000          0.0000          0.0000                 0.0000              0.0000              0.0000
+0.080      1440             0.0637          1.0955          7.3182                 0.0205              0.1029              0.2702
+
+  Across r in [4%, 8%] the typical slice barely moves. The maximum lands on a
+  few thin long-dated slices, where r*T is largest and the quotes are weakest;
+  the p95 is the figure gated, and the maximum is reported beside it.
+
+============================================================================================================
+GATE 1.8  IMPLIED-VOL INVERSION
+============================================================================================================
+  inversion status over 35,052 filtered quotes: {'newton': 34067, 'brent': 121, 'out_of_bounds': 864}
+  vols assembled for the surface: 26,063 strike-level points
+  call/put disagreement inside the blend band: median 0.100, p95 0.520 vol points  (n=5,316)
+  source mix: {'put': 11287, 'call': 9460, 'blend': 5316}
+
+============================================================================================================
+GATE 1.9  FIGURES
+============================================================================================================
+  wrote results\g1a_liquidity_filter.png
+  wrote results\g1b_synthetic_forwards.png
+  wrote results\g1c_rate_identification.png
+
+============================================================================================================
+GATE 1 CHECKS - data path, forwards, inversion
+============================================================================================================
+id      scope     status         value op    threshold  description
+------------------------------------------------------------------------------------------------------------
+V02a    data      REPORT        37.849               -  % listed strikes settled but never traded
+                                                          -> exchange theoretical marks; the reason the liquidity filter exists
+V02b    data      REPORT        23.678               -  % strikes surviving the liquidity filter
+V02c    data      REPORT        47.672               -  % of open interest retained by those strikes
+                                                          -> median across slices; answers the survivorship objection
+V06a    rate      REPORT         8.805               -  % expiries with an identified rate (CI half-width < 200bp)
+                                                          -> expected ~0; the rate is not recoverable per expiry from EOD marks
+V06b    rate      REPORT         9.365               -  median per-expiry rate CI half-width (%)
+                                                          -> range 0.2% to 524.3%
+V07a    bsm       REPORT        97.535               -  % market quotes inverted successfully
+                                                          -> {'newton': 34067, 'brent': 121, 'out_of_bounds': 864}
+V07b    bsm       REPORT         2.465               -  % quotes outside no-arbitrage price bounds
+V08b    data      REPORT       477.000               -  slices admitted (PASS or WARN)
+V08c    data      REPORT       963.000               -  slices rejected
+                                                          -> n_paired<4=912; F_iqr=33.9bps>25.0=2; F_iqr=28.0bps>25.0=2; F_iqr=34.0bps>25.0=2; no sign change in any computable bracket around the seed=2
+V01a    data      PASS               0 ==            0  duplicate (date,sym,expiry,K,cp) keys
+V01c    data      PASS               0 <=         0.01  max |UndrlygPric - index close|
+                                                          -> n=165,737 rows matched
+V02d    data      PASS         100.000 >=       99.000  VWAP in [Low,High] after unit resolution
+                                                          -> formula=notional_contracts
+V03     forward   PASS           1.397 <=        5.000  median parity residual, ATM band (bps of F)
+V03b    forward   PASS           2.951 <=       10.000  median dispersion of per-strike forwards (bps)
+V04     forward   PASS           2.990 <=       15.000  median |F_parity - F_future| (bps)
+                                                          -> n=301 slices with a listed future; independent of estimation
+V04b    forward   PASS          17.579 <=       30.000  max |F_parity - F_future| (bps)
+V05     forward   PASS           0.076 <=         0.25  median ATM call/put IV gap (vol points)
+V05b    forward   PASS          0.3674 <=         0.75  95th pct ATM call/put IV gap (vol points)
+V06c    rate      PASS          0.2865 <=          0.5  median |parity carry - futures carry| (pp)
+                                                          -> n=301 slices; futures never used in estimation
+V06d    rate      PASS          0.8326 <=        1.000  p95 |parity carry - futures carry| (pp)
+V06e    rate      PASS          0.0342 <=          0.1  median |dIV| over r in [4%,8%] (vol points)
+                                                          -> theory: d(sigma)/dr ~ sigma*T = 0.10 at the longest maturity
+V06e2   rate      PASS          0.1659 <=         0.25  p95 |dIV| over r in [4%,8%] (vol points)
+                                                          -> gate = SVI fit tolerance / 3; max 1.064 on thin long-dated slices, reported not gated
+V06f    rate      PASS           1.754 <=        3.000  p95 |dF| over r in [4%,8%] (bps)
+                                                          -> median 0.1100, max 11.78
+V07c    bsm       PASS               0 ==            0  quotes that failed to converge
+V08a    data      PASS          60.000 >=       60.000  trading days in panel
+V08d    data      PASS          66.000 >=       12.000  median liquid strikes per admitted slice
+------------------------------------------------------------------------------------------------------------
+17 PASS  0 WARN  9 REPORT  0 FAIL
+
+wrote results\gate1_checks.csv
+
+total 219s

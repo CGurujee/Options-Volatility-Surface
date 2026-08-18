@@ -1,0 +1,9 @@
+id,scope,description,value,threshold,op,status,detail
+V21delta,greeks,Black-76 delta: median relative error vs central difference,6.435826493955688e-08,1e-06,<=,PASS,"324 cells compared, 54 excluded where the Greek is too small for a central difference to be conditioned; worst cell 1.12e-04 (finite-difference truncation)"
+V21gamma,greeks,Black-76 gamma: median relative error vs central difference,1.1752172928147786e-06,0.0001,<=,PASS,"318 cells compared, 60 excluded where the Greek is too small for a central difference to be conditioned; worst cell 1.58e-03 (finite-difference truncation)"
+V21vega,greeks,Black-76 vega: median relative error vs central difference,9.570114989365663e-08,1e-06,<=,PASS,"306 cells compared, 72 excluded where the Greek is too small for a central difference to be conditioned; worst cell 9.17e-05 (finite-difference truncation)"
+V21theta,greeks,Black-76 theta: median relative error vs central difference,3.989450547692286e-09,1e-06,<=,PASS,"302 cells compared, 76 excluded where the Greek is too small for a central difference to be conditioned; worst cell 2.96e-06 (finite-difference truncation)"
+V21h1,greeks,Heston put delta by FD on COS: max |delta|,0.9931823121074975,1.0,<=,PASS,"a put delta outside [-1, 0] would indicate a pricer defect"
+V21h2,greeks,Heston gamma minimum (must be >= 0),6.808767081009945e-07,-1e-09,>=,PASS,negative gamma anywhere means a negative implied density
+V23SVI,diag,SVI: worst bucket RMSE (vol points),2.72336642290451,,report,REPORT,
+V24SVI,diag,SVI: worst bucket |bias| (vol points),1.8295117623126156,,report,REPORT,

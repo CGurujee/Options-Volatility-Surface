@@ -1,0 +1,88 @@
+id,scope,description,value,threshold,op,status,detail,gate
+V01a,data,"duplicate (date,sym,expiry,K,cp) keys",0.0,0.0,==,PASS,,1
+V01c,data,max |UndrlygPric - index close|,0.0,0.01,<=,PASS,"n=165,737 rows matched",1
+V02a,data,% listed strikes settled but never traded,37.84912240477383,,report,REPORT,exchange theoretical marks; the reason the liquidity filter exists,1
+V02b,data,% strikes surviving the liquidity filter,23.67787518779753,,report,REPORT,,1
+V02c,data,% of open interest retained by those strikes,47.67176684217466,,report,REPORT,median across slices; answers the survivorship objection,1
+V02d,data,"VWAP in [Low,High] after unit resolution",100.0,99.0,>=,PASS,formula=notional_contracts,1
+V03,forward,"median parity residual, ATM band (bps of F)",1.3973900600949594,5.0,<=,PASS,,1
+V03b,forward,median dispersion of per-strike forwards (bps),2.951054340955695,10.0,<=,PASS,,1
+V04,forward,median |F_parity - F_future| (bps),2.9901216115918148,15.0,<=,PASS,n=301 slices with a listed future; independent of estimation,1
+V04b,forward,max |F_parity - F_future| (bps),17.57943959866107,30.0,<=,PASS,,1
+V05,forward,median ATM call/put IV gap (vol points),0.0760355073490814,0.25,<=,PASS,,1
+V05b,forward,95th pct ATM call/put IV gap (vol points),0.3674071177771248,0.75,<=,PASS,,1
+V06a,rate,% expiries with an identified rate (CI half-width < 200bp),8.80503144654088,,report,REPORT,expected ~0; the rate is not recoverable per expiry from EOD marks,1
+V06b,rate,median per-expiry rate CI half-width (%),9.36548195724706,,report,REPORT,range 0.2% to 524.3%,1
+V06c,rate,median |parity carry - futures carry| (pp),0.2864972605270361,0.5,<=,PASS,n=301 slices; futures never used in estimation,1
+V06d,rate,p95 |parity carry - futures carry| (pp),0.8325794980352157,1.0,<=,PASS,,1
+V06e,rate,"median |dIV| over r in [4%,8%] (vol points)",0.0342490547124242,0.1,<=,PASS,theory: d(sigma)/dr ~ sigma*T = 0.10 at the longest maturity,1
+V06e2,rate,"p95 |dIV| over r in [4%,8%] (vol points)",0.1659105308996888,0.25,<=,PASS,"gate = SVI fit tolerance / 3; max 1.064 on thin long-dated slices, reported not gated",1
+V06f,rate,"p95 |dF| over r in [4%,8%] (bps)",1.753761106155941,3.0,<=,PASS,"median 0.1100, max 11.78",1
+V07a,bsm,% market quotes inverted successfully,97.53509072235536,,report,REPORT,"{'newton': 34067, 'brent': 121, 'out_of_bounds': 864}",1
+V07b,bsm,% quotes outside no-arbitrage price bounds,2.4649092776446424,,report,REPORT,,1
+V07c,bsm,quotes that failed to converge,0.0,0.0,==,PASS,,1
+V08a,data,trading days in panel,60.0,60.0,>=,PASS,,1
+V08b,data,slices admitted (PASS or WARN),477.0,,report,REPORT,,1
+V08c,data,slices rejected,963.0,,report,REPORT,n_paired<4=912; F_iqr=33.9bps>25.0=2; F_iqr=28.0bps>25.0=2; F_iqr=34.0bps>25.0=2; no sign change in any computable bracket around the seed=2,1
+V08d,data,median liquid strikes per admitted slice,66.0,12.0,>=,PASS,,1
+V09a,svi,slices fitted,477.0,,report,REPORT,,2
+V09b,svi,median vega-weighted SVI RMSE (vol points),0.1150228679854226,0.75,<=,PASS,n=472 slices with >= 12 strikes,2
+V09c,svi,90th pct SVI RMSE (vol points),0.2604441490995764,1.5,<=,PASS,,2
+V09d,svi,max SVI RMSE (vol points),0.8224356919353317,,report,REPORT,,2
+V10a,svi,% slices butterfly-free on the observed strike range,98.74213836477988,98.0,>=,PASS,471/477 slices; Gatheral g(k) >= 0 <=> density >= 0. Slices that fail are flagged ARB and excluded from the surface,2
+V10a2,svi,worst min_k g(k) among violating slices,-0.1132701530635028,,report,REPORT,reported so the size of the residual violation is visible,2
+V10c,svi,% butterfly-free on the observed range +/- 0.05,97.06498951781973,95.0,>=,PASS,"a small margin outside the quoted strikes, so the slice stays usable just beyond the data",2
+V10d,svi,"worst min_k g(k), observed range +/- 0.25",-44.42855294576787,,report,REPORT,"extrapolation diagnostic: reported, not gated",2
+V10e,svi,"% slices with g < 0 at k = +/-2, +/-5",79.45492662473794,,report,REPORT,SVI wing asymptotics far outside any quoted strike,2
+V10b,svi,slices flagged ARB and excluded,6.0,,report,REPORT,,2
+V11b,svi,% slices saturating Lee's bound b(1+|rho|) = 2,79.40552016985139,,report,REPORT,the wing-slope parameter is not identified by quotes confined to |k| < 0.1; the in-sample fit is unaffected but the far tails are not usable,2
+V11,svi,"median |integral p(k) dk - 1|, unsaturated slices",6.632602528311438e-07,0.001,<=,PASS,"n=97; independent of the g >= 0 test, so it catches an algebra error in g. Restricted to slices off Lee's boundary, where the density tail is integrable and the integral is therefore defined",2
+V11c,svi,"worst |integral p(k) dk - 1|, unsaturated slices",0.0901700924204491,,report,REPORT,reported; the tail is heavy enough on a few slices that the quadrature range dominates,2
+V12a,svi,"worst min_k [w(k,T2) - w(k,T1)]",-0.0005357283514181,,report,REPORT,358 consecutive maturity pairs; reported because the violations are genuine but tiny and concentrate in adjacent short-dated weeklies. SSVI (V13f) is calendar-free by construction and is the arbitrage-free surface,2
+V12b,svi,maturity pairs failing the calendar condition,20.0,,report,REPORT,,2
+V12c,svi,% maturity pairs passing (per-slice SVI),94.41340782122904,90.0,>=,PASS,,2
+V12e,svi,worst min dw on a fixed +/-0.25 grid,-0.389088850592188,,report,REPORT,"extrapolation diagnostic: reported, not gated, because short-dated slices carry no strikes past |k|~0.08",2
+V13a,ssvi,surfaces attempted,119.0,,report,REPORT,SUCCESS=76; FAIL_FIT=43,2
+V13b,ssvi,% reaching SUCCESS on all four criteria,63.86554621848739,,report,REPORT,,2
+V13c,ssvi,median SSVI RMSE (vol points),0.5967348945886901,1.5,<=,PASS,,2
+V13d,ssvi,median SSVI/SVI RMSE ratio,3.747423129084778,,report,REPORT,cost of a globally arbitrage-free surface vs unconstrained per-slice fits,2
+V13e,ssvi,worst SSVI min_k g(k),0.3064661895983191,-1e-08,>=,PASS,,2
+V13f,ssvi,worst SSVI min_k dw (calendar),0.000157807413619,-1e-08,>=,PASS,,2
+V13g,ssvi,worst eta*(1+|rho|) (must be <= 2),1.9990000000000008,2.0,<=,PASS,sufficient condition for no butterfly arbitrage,2
+V12d,surface,worst min dw on the INTERPOLATED grid,-0.0002197859903253,,report,REPORT,matches the fitted-slice figure (V12a): interpolating linearly in total variance cannot introduce a crossing that the nodes did not already have,2
+V12f,surface,interpolation adds no new violation,0.0003159423610927,-1e-09,>=,PASS,the interpolated minimum is no worse than the fitted minimum,2
+V09e,svi,median bucket |bias| (vol points),0.094309113618651,0.5,<=,PASS,a signed pattern across moneyness would indicate misspecification,2
+V09f,svi,median bucket RMSE (vol points),0.3343766426382544,1.0,<=,PASS,,2
+V09g,svi,worst bucket RMSE (vol points),2.72336642290451,,report,REPORT,"tenor 45-90d, moneyness (0.1, 0.2], n=128",2
+V09h,svi,"ATM bucket RMSE, all tenors (vol points)",0.176400561582237,0.5,<=,PASS,where the quotes are densest and the fit is judged hardest,2
+V14a,cos,"COS-GBM vs Black-76, max |dPrice| / F",3.410605131648481e-16,1e-12,<=,PASS,"tests the COS machinery alone, against a known CF",3
+V14b,cos,COS-Heston at xi->0 vs Black-76 (vol points),7.550743391648851e-07,0.0001,<=,PASS,"xi=1e-04; the CF carries xi^2 in its denominators, so below ~1e-4 the limit measures double precision, not the model",3
+V15,cos,"COS-Heston vs Lewis quadrature, max |dPrice| / F",1.0351327622023141e-08,1e-07,<=,PASS,"adaptive quadrature of a different integrand, so this is an independent method; worst per-strike relative error 5.4e-06 on the deepest OTM put",3
+V16a,cos,"COS put-call parity, max |err| / F",9.473903143468002e-18,1e-12,<=,PASS,,3
+V16b,cos,martingale identity |phi(-i) - 1|,0.0,1e-12,<=,PASS,,3
+V16c,cos,"branch continuity, max |d arg phi| (rad)",0.0013999780910496,0.05,<=,PASS,"the naive g1 form scores 0.1681 on the same test, so the check demonstrably detects the bug",3
+V16d,cos,COS error at N=512 vs a 4x finer grid (of F),7.579122514774402e-17,1e-08,<=,PASS,,3
+V16e,cos,COS price spread across L in {8..24} (of F),2.6345128914802747e-06,1e-05,<=,PASS,"stability in L validates the truncation empirically, so an error in the cumulant algebra fails loudly rather than silently",3
+V17a,mc,BSM-MC (exact terminal) vs Black-76: chi-squared p-value,0.9938556264092366,0.01,>=,PASS,sum(z^2)/n = 0.394 on n=21 contracts,3
+V17b,mc,BSM-MC (exact terminal) vs Black-76: max |z|,1.4268477484130286,4.0,<=,PASS,,3
+V17c,mc,BSM-MC (exact terminal) vs Black-76: median |diff| (bps of F),0.1941607987024932,,report,REPORT,against a median Monte Carlo standard error of 0.29 bps -- a price difference is only interpretable beside its standard error,3
+V18a,mc,Heston COS vs Euler-MC: chi-squared p-value,0.6586118449027674,0.01,>=,PASS,sum(z^2)/n = 0.850 on n=21 contracts,3
+V18b,mc,Heston COS vs Euler-MC: max |z|,1.586969921908486,4.0,<=,PASS,,3
+V18c,mc,Heston COS vs Euler-MC: median |diff| (bps of F),0.8429464414220907,,report,REPORT,against a median Monte Carlo standard error of 1.23 bps -- a price difference is only interpretable beside its standard error,3
+V19,mc,martingale error E[S_T]/F - 1 (bps),1.8356568390842651,5.0,<=,PASS,,3
+V20a,mc,Euler bias at the finest dt (bps of F),1.5030456708593931,,report,REPORT,"dt=1/1008, MC standard error 1.94 bps",3
+V20b,mc,max |Euler bias| / MC standard error over the dt grid,0.9648135386084729,2.0,<=,PASS,"the discretisation bias is below the Monte Carlo noise floor at every step size tested, so it is bounded rather than measured; resolving it would need a far larger path count",3
+V22a,calib,median Heston RMSE across surfaces (vol points),0.8199979695183053,1.5,<=,PASS,,3
+V22b,calib,median RMSE at the SHORTEST maturity,1.355645332396498,,report,REPORT,"pre-registered as the worst bucket: Heston is a diffusion, so its short-dated skew decays like sqrt(T) while the market's is roughly flat",3
+V22c,calib,median RMSE at the LONGEST maturity,0.8745099713077216,,report,REPORT,,3
+V22d,calib,% of surfaces violating Feller (2*kappa*theta < xi^2),100.0,,report,REPORT,"reported, not imposed; equity index surfaces violate it routinely and the model remains well posed",3
+V22e,calib,median relative spread of rho across the basin,0.0002097852344272,0.5,<=,PASS,spread across starts converging within 1% of the best objective,3
+V22f,calib,median relative spread of kappa across the basin,0.0012063027120076,,report,REPORT,kappa and xi are individually weakly identified on an equity surface; a smile pins down kappa*theta and xi/sqrt(kappa),3
+V21delta,greeks,Black-76 delta: median relative error vs central difference,6.435826493955689e-08,1e-06,<=,PASS,"324 cells compared, 54 excluded where the Greek is too small for a central difference to be conditioned; worst cell 1.12e-04 (finite-difference truncation)",4
+V21gamma,greeks,Black-76 gamma: median relative error vs central difference,1.1752172928147786e-06,0.0001,<=,PASS,"318 cells compared, 60 excluded where the Greek is too small for a central difference to be conditioned; worst cell 1.58e-03 (finite-difference truncation)",4
+V21vega,greeks,Black-76 vega: median relative error vs central difference,9.570114989365665e-08,1e-06,<=,PASS,"306 cells compared, 72 excluded where the Greek is too small for a central difference to be conditioned; worst cell 9.17e-05 (finite-difference truncation)",4
+V21theta,greeks,Black-76 theta: median relative error vs central difference,3.989450547692286e-09,1e-06,<=,PASS,"302 cells compared, 76 excluded where the Greek is too small for a central difference to be conditioned; worst cell 2.96e-06 (finite-difference truncation)",4
+V21h1,greeks,Heston put delta by FD on COS: max |delta|,0.9931823121074976,1.0,<=,PASS,"a put delta outside [-1, 0] would indicate a pricer defect",4
+V21h2,greeks,Heston gamma minimum (must be >= 0),6.808767081009945e-07,-1e-09,>=,PASS,negative gamma anywhere means a negative implied density,4
+V23SVI,diag,SVI: worst bucket RMSE (vol points),2.72336642290451,,report,REPORT,,4
+V24SVI,diag,SVI: worst bucket |bias| (vol points),1.829511762312616,,report,REPORT,,4

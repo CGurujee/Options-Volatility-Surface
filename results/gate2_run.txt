@@ -1,0 +1,167 @@
+
+============================================================================================================
+GATE 2.1  SVI SLICE FITS  (quasi-explicit, then constrained polish)
+============================================================================================================
+  (643s for 477 slices, 477 fitted)
+   symbol  slices  med_n  med_rmse  p90_rmse  max_rmse  worst_min_g  worst_dens_err
+BANKNIFTY     134   45.0    0.1004    0.2532    0.5576      -0.1133          0.3468
+    NIFTY     338   53.5    0.1202    0.2607    0.8224      -0.0498          0.5508
+
+  polish outcome: {'not_needed': 453, 'repair_failed': 14, 'repaired': 10}
+  RMSE is vega-weighted, in vol points, over slices with at least 12 strikes (n=472).
+
+============================================================================================================
+GATE 2.2  BUTTERFLY ARBITRAGE  (Gatheral g(k) >= 0)
+============================================================================================================
+  worst min_k g(k) over 477 slices : -1.133e-01
+  slices with a violation               : 6
+  worst |integral p(k) dk - 1|          : 5.508e-01
+
+  The density integral is the independent check: a sign or algebra error in g
+  would still pass a 'min g >= 0' test but would not integrate to one.
+
+============================================================================================================
+GATE 2.3  CALENDAR ARBITRAGE  (total variance non-decreasing in T)
+============================================================================================================
+  consecutive maturity pairs checked : 358
+  passing                            : 338 (94.4%)
+  worst min_k [w(k,T2) - w(k,T1)]    : -5.357e-04
+  same test on a fixed +/-0.25 grid   : -3.891e-01 (74% would fail)
+  The headline test uses the overlap of the two slices' observed strike ranges.
+  The wing cut scales with sqrt(T), so a fixed wide grid compares an 8-day fit
+  against a 90-day fit's extrapolation over most of its width.
+
+  worst violations:
+trade_date symbol  T_near   T_far   min_dw  argmin_k
+2026-06-04  NIFTY 0.01370 0.03288 -0.00054   0.05082
+2026-07-15  NIFTY 0.01644 0.03562 -0.00030   0.07781
+2026-07-21  NIFTY 0.03836 0.05753 -0.00023  -0.11326
+2026-07-21  NIFTY 0.01918 0.03836 -0.00022   0.07981
+2026-08-13  NIFTY 0.01370 0.03288 -0.00022   0.06378
+2026-08-11  NIFTY 0.03836 0.05753 -0.00021  -0.11065
+
+============================================================================================================
+GATE 2.4  SSVI GLOBAL SURFACE  (attempted first; SVI is the fallback)
+============================================================================================================
+  (70s for 119 (date, symbol) surfaces)
+   symbol   status  n
+BANKNIFTY FAIL_FIT 59
+    NIFTY FAIL_FIT 60
+   symbol  n  med_maturities  med_rmse  med_ratio_vs_svi  med_rho  med_eta  med_gamma  worst_min_g  worst_min_dw  med_basin
+BANKNIFTY 18             3.0    0.4915            3.2288  -0.2625   0.9384     0.4984       0.3221        0.0011       18.0
+    NIFTY 58             6.0    0.6205            4.0078  -0.2346   1.4859     0.4386       0.3065        0.0002       18.0
+
+  reasons for non-SUCCESS:
+      41  only 2 usable maturities
+       2  rmse ratio vs SVI 1.89x>1.5
+       2  rmse ratio vs SVI 3.64x>1.5
+       2  only 1 usable maturities
+       2  rmse ratio vs SVI 4.75x>1.5
+       1  rmse ratio vs SVI 1.98x>1.5
+
+============================================================================================================
+GATE 2.5  ASSEMBLED SURFACE  (interpolated maturities certified too)
+============================================================================================================
+   symbol  surfaces  worst_min_g  worst_dw_fitted  worst_dw_interp  worst_density_err
+BANKNIFTY        57    -0.113296         0.000018         0.000001           0.346828
+    NIFTY        60    -0.038689        -0.000536        -0.000220           0.550753
+
+  Interpolation is linear in total variance at fixed k, which cannot create a
+  calendar arbitrage between two calendar-ordered slices. The scan confirms it.
+
+============================================================================================================
+GATE 2.6  FIT ERROR BY MONEYNESS AND TENOR
+============================================================================================================
+ tenor            mny    n   bias  rmse  max_abs
+ 5-10d  (-0.1, -0.05]  441 -0.561 1.243    7.618
+ 5-10d (-0.05, -0.02]  446  0.243 0.956    6.896
+ 5-10d  (-0.02, 0.02]  666  0.022 0.174    0.804
+ 5-10d   (0.02, 0.05]  500 -0.172 0.850    6.155
+ 5-10d    (0.05, 0.1]  499 -1.830 2.532    9.476
+10-21d   (-0.2, -0.1]  472 -0.456 1.004    7.552
+10-21d  (-0.1, -0.05] 1817 -0.101 0.581    6.789
+10-21d (-0.05, -0.02] 1339  0.100 0.353    4.472
+10-21d  (-0.02, 0.02] 2243 -0.015 0.106    0.859
+10-21d   (0.02, 0.05] 1323  0.022 0.369    5.184
+10-21d    (0.05, 0.1] 1318 -1.096 1.714    8.064
+10-21d     (0.1, 0.2]  143 -0.768 1.852    7.043
+21-45d   (-0.2, -0.1]  769 -0.600 1.044    5.121
+21-45d  (-0.1, -0.05] 1459  0.069 0.427    7.896
+21-45d (-0.05, -0.02] 1190  0.029 0.257    4.864
+21-45d  (-0.02, 0.02] 2017 -0.022 0.106    1.324
+21-45d   (0.02, 0.05] 1141  0.054 0.239    3.960
+21-45d    (0.05, 0.1] 1040 -0.281 0.719    6.091
+21-45d     (0.1, 0.2]  299 -0.479 1.221    7.435
+45-90d   (-0.2, -0.1]  586 -0.159 0.350    2.418
+45-90d  (-0.1, -0.05] 1246  0.045 0.127    1.389
+45-90d (-0.05, -0.02]  954 -0.000 0.116    1.683
+45-90d  (-0.02, 0.02] 1488 -0.017 0.176    3.483
+45-90d   (0.02, 0.05]  772  0.029 0.151    2.789
+45-90d    (0.05, 0.1]  661 -0.078 0.271    1.644
+45-90d     (0.1, 0.2]  128 -1.679 2.723    9.071
+  90d+   (-0.2, -0.1]   88  0.214 0.334    1.307
+  90d+  (-0.1, -0.05]   59  0.016 0.095    0.326
+  90d+ (-0.05, -0.02]   37 -0.094 0.137    0.239
+  90d+  (-0.02, 0.02]   53 -0.054 0.093    0.246
+  90d+   (0.02, 0.05]   56  0.059 0.143    0.490
+  90d+    (0.05, 0.1]   64  0.032 0.183    0.397
+  90d+     (0.1, 0.2]  131 -0.134 0.312    1.153
+
+  Bias matters more than RMSE here: a signed pattern across moneyness is
+  misspecification, symmetric scatter is noise.
+
+============================================================================================================
+GATE 2.7  FIGURES
+============================================================================================================
+  wrote results\g2a_smiles.png
+  wrote results\g2b_calendar.png
+  wrote results\g2d_residuals.png
+  wrote results\g2c_surface.png
+
+============================================================================================================
+GATE 2 CHECKS - surface fit and static arbitrage
+============================================================================================================
+id      scope     status         value op    threshold  description
+------------------------------------------------------------------------------------------------------------
+V09e    svi       FAIL           1.830 <=        1.000  worst bucket |bias| (vol points)
+                                                          -> signed pattern across moneyness would indicate misspecification
+V09f    svi       FAIL           2.723 <=        2.000  worst bucket RMSE (vol points)
+V10a    svi       FAIL         -0.1133 >=   -1.000e-08  worst min_k g(k), observed strike range
+                                                          -> Gatheral no-butterfly condition; g >= 0 <=> density >= 0
+V10b    svi       FAIL           6.000 ==            0  slices with a butterfly violation
+V10c    svi       FAIL         -44.525 >=   -1.000e-08  worst min_k g(k), observed range +/- 0.05
+V11     svi       FAIL          0.5508 <=        0.001  worst |integral p(k) dk - 1|
+                                                          -> independent of the g >= 0 test; catches an algebra error in g
+V12a    svi       FAIL      -5.357e-04 >=   -1.000e-08  worst min_k [w(k,T2) - w(k,T1)]
+                                                          -> 358 consecutive maturity pairs
+V12c    svi       FAIL          94.413 >=       95.000  % maturity pairs passing
+V12d    surface   FAIL      -2.198e-04 >=   -1.000e-08  worst min dw on the INTERPOLATED grid
+                                                          -> certifies the surface object, not only the fitted slices
+V09a    svi       REPORT       477.000               -  slices fitted
+V09d    svi       REPORT        0.8224               -  max SVI RMSE (vol points)
+V10d    svi       REPORT       -44.429               -  worst min_k g(k), observed range +/- 0.25
+                                                          -> extrapolation diagnostic: reported, not gated
+V10e    svi       REPORT        79.455               -  % slices with g < 0 at k = +/-2, +/-5
+                                                          -> SVI wing asymptotics far outside any quoted strike
+V12b    svi       REPORT        20.000               -  maturity pairs failing the calendar condition
+V12e    svi       REPORT       -0.3891               -  worst min dw on a fixed +/-0.25 grid
+                                                          -> extrapolation diagnostic: reported, not gated, because short-dated slices carry no strikes past |k|~0.08
+V13a    ssvi      REPORT       119.000               -  surfaces attempted
+                                                          -> FAIL_FIT=119
+V13b    ssvi      REPORT             0               -  % reaching SUCCESS on all four criteria
+V13d    ssvi      REPORT         3.747               -  median SSVI/SVI RMSE ratio
+                                                          -> cost of a globally arbitrage-free surface vs unconstrained per-slice fits
+V09b    svi       PASS           0.115 <=         0.75  median vega-weighted SVI RMSE (vol points)
+                                                          -> n=472 slices with >= 12 strikes
+V09c    svi       PASS          0.2604 <=        1.500  90th pct SVI RMSE (vol points)
+V13c    ssvi      PASS          0.5967 <=        1.500  median SSVI RMSE (vol points)
+V13e    ssvi      PASS          0.3065 >=   -1.000e-08  worst SSVI min_k g(k)
+V13f    ssvi      PASS       1.578e-04 >=   -1.000e-08  worst SSVI min_k dw (calendar)
+V13g    ssvi      PASS           1.999 <=        2.000  worst eta*(1+|rho|) (must be <= 2)
+                                                          -> sufficient condition for no butterfly arbitrage
+------------------------------------------------------------------------------------------------------------
+6 PASS  0 WARN  9 REPORT  9 FAIL
+
+wrote results\gate2_checks.csv
+
+total 716s

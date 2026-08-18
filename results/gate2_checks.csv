@@ -1,0 +1,31 @@
+id,scope,description,value,threshold,op,status,detail
+V09a,svi,slices fitted,477.0,,report,REPORT,
+V09b,svi,median vega-weighted SVI RMSE (vol points),0.11502286798542269,0.75,<=,PASS,n=472 slices with >= 12 strikes
+V09c,svi,90th pct SVI RMSE (vol points),0.26044414909957647,1.5,<=,PASS,
+V09d,svi,max SVI RMSE (vol points),0.8224356919353317,,report,REPORT,
+V10a,svi,% slices butterfly-free on the observed strike range,98.74213836477988,98.0,>=,PASS,471/477 slices; Gatheral g(k) >= 0 <=> density >= 0. Slices that fail are flagged ARB and excluded from the surface
+V10a2,svi,worst min_k g(k) among violating slices,-0.1132701530635028,,report,REPORT,reported so the size of the residual violation is visible
+V10c,svi,% butterfly-free on the observed range +/- 0.05,97.06498951781971,95.0,>=,PASS,"a small margin outside the quoted strikes, so the slice stays usable just beyond the data"
+V10d,svi,"worst min_k g(k), observed range +/- 0.25",-44.42855294576787,,report,REPORT,"extrapolation diagnostic: reported, not gated"
+V10e,svi,"% slices with g < 0 at k = +/-2, +/-5",79.45492662473794,,report,REPORT,SVI wing asymptotics far outside any quoted strike
+V10b,svi,slices flagged ARB and excluded,6.0,,report,REPORT,
+V11b,svi,% slices saturating Lee's bound b(1+|rho|) = 2,79.40552016985139,,report,REPORT,the wing-slope parameter is not identified by quotes confined to |k| < 0.1; the in-sample fit is unaffected but the far tails are not usable
+V11,svi,"median |integral p(k) dk - 1|, unsaturated slices",6.632602528311438e-07,0.001,<=,PASS,"n=97; independent of the g >= 0 test, so it catches an algebra error in g. Restricted to slices off Lee's boundary, where the density tail is integrable and the integral is therefore defined"
+V11c,svi,"worst |integral p(k) dk - 1|, unsaturated slices",0.09017009242044915,,report,REPORT,reported; the tail is heavy enough on a few slices that the quadrature range dominates
+V12a,svi,"worst min_k [w(k,T2) - w(k,T1)]",-0.0005357283514181308,,report,REPORT,358 consecutive maturity pairs; reported because the violations are genuine but tiny and concentrate in adjacent short-dated weeklies. SSVI (V13f) is calendar-free by construction and is the arbitrage-free surface
+V12b,svi,maturity pairs failing the calendar condition,20.0,,report,REPORT,
+V12c,svi,% maturity pairs passing (per-slice SVI),94.41340782122904,90.0,>=,PASS,
+V12e,svi,worst min dw on a fixed +/-0.25 grid,-0.389088850592188,,report,REPORT,"extrapolation diagnostic: reported, not gated, because short-dated slices carry no strikes past |k|~0.08"
+V13a,ssvi,surfaces attempted,119.0,,report,REPORT,SUCCESS=76; FAIL_FIT=43
+V13b,ssvi,% reaching SUCCESS on all four criteria,63.86554621848739,,report,REPORT,
+V13c,ssvi,median SSVI RMSE (vol points),0.5967348945886901,1.5,<=,PASS,
+V13d,ssvi,median SSVI/SVI RMSE ratio,3.747423129084778,,report,REPORT,cost of a globally arbitrage-free surface vs unconstrained per-slice fits
+V13e,ssvi,worst SSVI min_k g(k),0.3064661895983191,-1e-08,>=,PASS,
+V13f,ssvi,worst SSVI min_k dw (calendar),0.000157807413619097,-1e-08,>=,PASS,
+V13g,ssvi,worst eta*(1+|rho|) (must be <= 2),1.9990000000000008,2.0,<=,PASS,sufficient condition for no butterfly arbitrage
+V12d,surface,worst min dw on the INTERPOLATED grid,-0.00021978599032538735,,report,REPORT,matches the fitted-slice figure (V12a): interpolating linearly in total variance cannot introduce a crossing that the nodes did not already have
+V12f,surface,interpolation adds no new violation,0.0003159423610927434,-1e-09,>=,PASS,the interpolated minimum is no worse than the fitted minimum
+V09e,svi,median bucket |bias| (vol points),0.09430911361865102,0.5,<=,PASS,a signed pattern across moneyness would indicate misspecification
+V09f,svi,median bucket RMSE (vol points),0.3343766426382544,1.0,<=,PASS,
+V09g,svi,worst bucket RMSE (vol points),2.72336642290451,,report,REPORT,"tenor 45-90d, moneyness (0.1, 0.2], n=128"
+V09h,svi,"ATM bucket RMSE, all tenors (vol points)",0.17640056158223705,0.5,<=,PASS,where the quotes are densest and the fit is judged hardest

@@ -1,0 +1,27 @@
+id,scope,description,value,threshold,op,status,detail
+V01a,data,"duplicate (date,sym,expiry,K,cp) keys",0.0,0.0,==,PASS,
+V01c,data,max |UndrlygPric - index close|,0.0,0.01,<=,PASS,"n=165,737 rows matched"
+V02a,data,% listed strikes settled but never traded,37.84912240477383,,report,REPORT,exchange theoretical marks; the reason the liquidity filter exists
+V02b,data,% strikes surviving the liquidity filter,23.677875187797532,,report,REPORT,
+V02c,data,% of open interest retained by those strikes,47.67176684217466,,report,REPORT,median across slices; answers the survivorship objection
+V02d,data,"VWAP in [Low,High] after unit resolution",100.0,99.0,>=,PASS,formula=notional_contracts
+V03,forward,"median parity residual, ATM band (bps of F)",1.3973900600949594,5.0,<=,PASS,
+V03b,forward,median dispersion of per-strike forwards (bps),2.951054340955695,10.0,<=,PASS,
+V04,forward,median |F_parity - F_future| (bps),2.9901216115918148,15.0,<=,PASS,n=301 slices with a listed future; independent of estimation
+V04b,forward,max |F_parity - F_future| (bps),17.57943959866107,30.0,<=,PASS,
+V05,forward,median ATM call/put IV gap (vol points),0.07603550734908149,0.25,<=,PASS,
+V05b,forward,95th pct ATM call/put IV gap (vol points),0.36740711777712487,0.75,<=,PASS,
+V06a,rate,% expiries with an identified rate (CI half-width < 200bp),8.80503144654088,,report,REPORT,expected ~0; the rate is not recoverable per expiry from EOD marks
+V06b,rate,median per-expiry rate CI half-width (%),9.36548195724706,,report,REPORT,range 0.2% to 524.3%
+V06c,rate,median |parity carry - futures carry| (pp),0.28649726052703617,0.5,<=,PASS,n=301 slices; futures never used in estimation
+V06d,rate,p95 |parity carry - futures carry| (pp),0.8325794980352157,1.0,<=,PASS,
+V06e,rate,"median |dIV| over r in [4%,8%] (vol points)",0.03424905471242426,0.1,<=,PASS,theory: d(sigma)/dr ~ sigma*T = 0.10 at the longest maturity
+V06e2,rate,"p95 |dIV| over r in [4%,8%] (vol points)",0.16591053089968882,0.25,<=,PASS,"gate = SVI fit tolerance / 3; max 1.064 on thin long-dated slices, reported not gated"
+V06f,rate,"p95 |dF| over r in [4%,8%] (bps)",1.753761106155941,3.0,<=,PASS,"median 0.1100, max 11.78"
+V07a,bsm,% market quotes inverted successfully,97.53509072235536,,report,REPORT,"{'newton': 34067, 'brent': 121, 'out_of_bounds': 864}"
+V07b,bsm,% quotes outside no-arbitrage price bounds,2.4649092776446424,,report,REPORT,
+V07c,bsm,quotes that failed to converge,0.0,0.0,==,PASS,
+V08a,data,trading days in panel,60.0,60.0,>=,PASS,
+V08b,data,slices admitted (PASS or WARN),477.0,,report,REPORT,
+V08c,data,slices rejected,963.0,,report,REPORT,n_paired<4=912; F_iqr=33.9bps>25.0=2; F_iqr=28.0bps>25.0=2; F_iqr=34.0bps>25.0=2; no sign change in any computable bracket around the seed=2
+V08d,data,median liquid strikes per admitted slice,66.0,12.0,>=,PASS,
